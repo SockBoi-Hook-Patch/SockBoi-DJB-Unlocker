@@ -44,7 +44,7 @@ def main(argv=None) -> int:
                     print(f"verification: {verdict.value}", file=sys.stderr)
                     if verdict == VerificationResult.FAILED: return 2
             dst = a.output or Path(str(a.input) + (".json" if a.json else ".bin"))
-            payload = json.dumps(parse_records(plain), ensure_ascii=False, indent=2).encode() if a.json else plain
+            payload = json.dumps(parse_records(plain, version=parse_header(data).version), ensure_ascii=False, indent=2).encode() if a.json else plain
             _atomic_write(dst, payload); print(f"{a.input} -> {dst} ({len(plain)} bytes)"); return 0
         failures = 0; successes = 0
         for src in sorted(a.input_dir.rglob("*.djb")):
@@ -56,7 +56,7 @@ def main(argv=None) -> int:
                     if verdict == VerificationResult.PARTIAL: print(f"PARTIAL VERIFY: {src}")
                 rel = src.relative_to(a.input_dir)
                 dst = a.output_dir / (str(rel) + (".json" if a.json else ".bin"))
-                payload = json.dumps(parse_records(plain), ensure_ascii=False, indent=2).encode() if a.json else plain
+                payload = json.dumps(parse_records(plain, version=parse_header(data).version), ensure_ascii=False, indent=2).encode() if a.json else plain
                 _atomic_write(dst, payload); successes += 1
             except (DjbError, OSError, ValueError) as exc:
                 print(f"ERROR {src}: {exc}", file=sys.stderr); failures += 1

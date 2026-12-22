@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 — Columnar record layout (0x0201)
+
+- Support the schema-first **columnar** record layout introduced by container
+  version `0x0201` (December 2026 game build): column names stored once as a
+  header, rows as a flat value run, with an optional trailing per-row key.
+- `parse_records(plaintext, version=...)` now dispatches on the container version
+  and falls back to columnar when the version is omitted; added
+  `parse_records_columnar`. The CLI passes the header version automatically.
+- Row keys fall back to 1-based indices when column-0 keys are not unique, so no
+  row is dropped.
+- Documented both record layouts in `docs/FORMAT.md`; added columnar unit tests.
+
 ## 0.2.0 — Working Copy Full Upgrade
 
 - Introduced installable src package and cookierun-djb CLI.

@@ -36,3 +36,38 @@ is set; otherwise plaintext is truncated to the declared size.
 
 These details are inherited from the supplied project and are not independently
 confirmed as a definitive public specification.
+
+## Record table layouts
+
+The decrypted plaintext is a table of records built from length-prefixed strings
+(`[u32 length][utf-8 bytes]`). There are two layouts, selected by the container
+`version`; both decode to `{name: {key: value}}`.
+
+### Row-based (version <= 0x0200)
+
+```
+[u32 record_count]
+record × record_count:
+    [u32 field_count]
+    field × field_count: [string key] [string value]
+    [string name]            # record identifier, stored last
+```
+
+### Columnar / schema-first (version >= 0x0201)
+
+Introduced in the December 2026 build. Column (key) names are stored once as a
+header instead of being repeated in every record:
+
+```
+[u32 ncols]  ncols × [string column_name]
+[u32 nrows]
+then a flat run of S length-prefixed strings:
+    S == nrows*ncols       -> row = ncols values; row key = column 0
+    S == nrows*(ncols+1)   -> row = ncols values + a trailing key string
+                              (ncols == 0 => a plain list of keys with no fields)
+nrows == 0                 -> empty table
+```
+
+If the chosen row keys are not unique, 1-based index keys are used so that no row
+is dropped. `parse_records(plaintext, version=...)` dispatches on the version;
+with `version` omitted it tries row-based first and falls back to columnar.

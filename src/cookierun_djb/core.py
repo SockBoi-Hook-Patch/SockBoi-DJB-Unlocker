@@ -199,35 +199,94 @@ def verify(data: bytes, plaintext: bytes, build: str = "kakao") -> VerificationR
         return VerificationResult.PARTIAL
     return VerificationResult.FULL if blake3(plaintext).digest() == h.blake3 else VerificationResult.FAILED
 
-def parse_records(plaintext: bytes, *, strict_utf8: bool = True) -> dict[str, dict[str, str]]:
-    """Parse length-prefixed records with strict bounds and duplicate detection."""
-    pos, total = 0, len(plaintext)
-    def read_u32() -> int:
-        nonlocal pos
-        if pos + 4 > total: raise DjbError(f"truncated record stream at offset 0x{pos:x} (u32)")
-        value = struct.unpack_from("<I", plaintext, pos)[0]; pos += 4
+class _Reader:
+    """Bounds-checked little-endian reader for length-prefixed record streams."""
+    def __init__(self, plaintext: bytes, strict_utf8: bool = True) -> None:
+        self.data, self.pos, self.total, self.strict = plaintext, 0, len(plaintext), strict_utf8
+    def u32(self) -> int:
+        if self.pos + 4 > self.total: raise DjbError(f"truncated record stream at offset 0x{self.pos:x} (u32)")
+        value = struct.unpack_from("<I", self.data, self.pos)[0]; self.pos += 4
         return value
-    def read_string() -> str:
-        nonlocal pos
-        size = read_u32()
+    def string(self) -> str:
+        size = self.u32()
         if size > MAX_STRING_SIZE: raise DjbError(f"string length {size} exceeds safety limit")
-        if pos + size > total: raise DjbError(f"truncated string at offset 0x{pos:x}: need {size} bytes")
-        raw = plaintext[pos:pos + size]; pos += size
-        try: return raw.decode("utf-8", "strict" if strict_utf8 else "replace")
-        except UnicodeDecodeError as exc: raise DjbError(f"invalid UTF-8 at offset 0x{pos - size:x}") from exc
-    count = read_u32()
+        if self.pos + size > self.total: raise DjbError(f"truncated string at offset 0x{self.pos:x}: need {size} bytes")
+        raw = self.data[self.pos:self.pos + size]; self.pos += size
+        try: return raw.decode("utf-8", "strict" if self.strict else "replace")
+        except UnicodeDecodeError as exc: raise DjbError(f"invalid UTF-8 at offset 0x{self.pos - size:x}") from exc
+
+def parse_records(plaintext: bytes, *, version: int | None = None, strict_utf8: bool = True) -> dict[str, dict[str, str]]:
+    """Parse a decrypted record table into ``{name: {key: value}}``.
+
+    Two on-disk layouts exist, selected by the container ``version`` (pass
+    ``parse_header(data).version``):
+
+      * ``<= 0x0200`` row-based  - ``[count]`` then per record ``[nfields]``
+        key/value pairs plus a trailing record name.
+      * ``>= 0x0201`` columnar   - ``[ncols]`` column names, ``[nrows]``, then the
+        row values (keys stored once as a header, not repeated per row).
+
+    When ``version`` is omitted the row-based layout is tried first and the
+    columnar layout is used as a fallback, so callers without a header still work.
+    """
+    if version is not None and version >= 0x0201:
+        return parse_records_columnar(plaintext, strict_utf8=strict_utf8)
+    try:
+        return _parse_records_rowbased(plaintext, strict_utf8=strict_utf8)
+    except DjbError:
+        if version is None:
+            return parse_records_columnar(plaintext, strict_utf8=strict_utf8)
+        raise
+
+def _parse_records_rowbased(plaintext: bytes, *, strict_utf8: bool = True) -> dict[str, dict[str, str]]:
+    r = _Reader(plaintext, strict_utf8)
+    count = r.u32()
     if count > MAX_RECORDS: raise DjbError(f"record count {count} exceeds safety limit")
     records: dict[str, dict[str, str]] = {}
     for _ in range(count):
-        field_count = read_u32()
+        field_count = r.u32()
         if field_count > MAX_FIELDS_PER_RECORD: raise DjbError("field count exceeds safety limit")
         fields: dict[str, str] = {}
         for _ in range(field_count):
-            key, value = read_string(), read_string()
+            key, value = r.string(), r.string()
             if key in fields: raise DjbError(f"duplicate field name {key!r}")
             fields[key] = value
-        name = read_string()
+        name = r.string()
         if name in records: raise DjbError(f"duplicate record name {name!r}")
         records[name] = fields
-    if pos != total: raise DjbError(f"trailing data after parse ({pos} != {total})")
+    if r.pos != r.total: raise DjbError(f"trailing data after parse ({r.pos} != {r.total})")
     return records
+
+def parse_records_columnar(plaintext: bytes, *, strict_utf8: bool = True) -> dict[str, dict[str, str]]:
+    """Parse the schema-first columnar layout (container version >= 0x0201).
+
+    Layout: ``[ncols]`` column names, ``[nrows]``, then a flat run of strings:
+    ``nrows*ncols`` values (row key = column 0), or ``nrows*(ncols+1)`` where each
+    row carries a trailing key string (also covers ncols==0 key-only tables). If
+    the chosen keys are not unique they fall back to 1-based index keys so no row
+    is dropped.
+    """
+    r = _Reader(plaintext, strict_utf8)
+    ncols = r.u32()
+    if ncols > MAX_FIELDS_PER_RECORD: raise DjbError(f"column count {ncols} exceeds safety limit")
+    cols = [r.string() for _ in range(ncols)]
+    nrows = r.u32()
+    if nrows > MAX_RECORDS: raise DjbError(f"row count {nrows} exceeds safety limit")
+    flat: list[str] = []
+    while r.pos < r.total:
+        flat.append(r.string())
+    size = len(flat)
+    if nrows == 0:
+        if size: raise DjbError(f"columnar table declares 0 rows but has {size} trailing strings")
+        return {}
+    if size == nrows * (ncols + 1):
+        rows = [flat[i * (ncols + 1):i * (ncols + 1) + ncols] for i in range(nrows)]
+        keys = [flat[i * (ncols + 1) + ncols] for i in range(nrows)]
+    elif ncols and size == nrows * ncols:
+        rows = [flat[i * ncols:(i + 1) * ncols] for i in range(nrows)]
+        keys = [row[0] for row in rows]
+    else:
+        raise DjbError(f"columnar shape mismatch: {size} strings for ncols={ncols} nrows={nrows}")
+    if len(set(keys)) != len(keys):
+        keys = [str(i + 1) for i in range(nrows)]
+    return {keys[i]: {cols[c]: rows[i][c] for c in range(ncols)} for i in range(nrows)}
