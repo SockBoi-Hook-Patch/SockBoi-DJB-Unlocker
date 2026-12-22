@@ -12,3 +12,19 @@
 | 1.0.0 | Stable | genuine Gen1 and Gen2 validation plus game-loader compatibility evidence |
 
 No version is considered game-loader compatible solely because synthetic tests pass.
+
+## Planned: desktop GUI (Rust)
+
+A native, easy-to-use desktop GUI (built in **Rust**) so the toolkit can be used
+without the CLI. TODO / design goals:
+
+- [ ] Pick a Rust GUI stack (e.g. `egui`/`eframe`, `slint`, or `tauri`).
+- [ ] Open a single `.djb` or a whole folder (drag-and-drop) and decrypt.
+- [ ] Show header info (version, generation, flags, sizes, CRC/BLAKE3 verdict).
+- [ ] View the decrypted record table (row-based and 0x0201 columnar) in a
+      searchable/filterable grid; export selected tables to JSON.
+- [ ] Batch decrypt a directory with a progress bar + per-file verify status.
+- [ ] Build/kakao vs qq key selection; clear error reporting.
+- [ ] Decide reuse strategy: reimplement the format in Rust vs. bundle/call the
+      Python core. Keep the same two record layouts and verification semantics.
+- [ ] Package as a standalone binary (Windows first).
