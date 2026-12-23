@@ -50,12 +50,14 @@ Switch between **TH / EN** from the top-right corner.
 
 ## ⬇️ ดาวน์โหลด / Download
 
-ไฟล์รันพร้อมใช้ (standalone, ~5 MB) อยู่ในรากของ repo — ดับเบิลคลิกเปิดได้เลยบน Windows ไม่ต้องติดตั้งอะไรเพิ่ม
-A ready-to-run standalone binary (~5 MB) sits at the repo root — double-click to launch on Windows, no extra install required.
+### 👉 [ดาวน์โหลด SockBoiDJBUnlocker.exe (Release ล่าสุด)](https://github.com/SockBoi-Hook-Patch/SockBoi-DJB-Unlocker/releases/latest/download/SockBoiDJBUnlocker.exe)
 
-```
-SockBoiDJBUnlocker.exe
-```
+[![Download](https://img.shields.io/github/v/release/SockBoi-Hook-Patch/SockBoi-DJB-Unlocker?label=Download%20.exe&style=for-the-badge)](https://github.com/SockBoi-Hook-Patch/SockBoi-DJB-Unlocker/releases/latest)
+
+ไฟล์รันพร้อมใช้ (standalone, ~5 MB) — ดับเบิลคลิกเปิดได้เลยบน Windows ไม่ต้องติดตั้งอะไรเพิ่ม
+A ready-to-run standalone binary (~5 MB) — double-click to launch on Windows, no extra install required.
+
+ดูทุกเวอร์ชันได้ที่หน้า **[Releases](https://github.com/SockBoi-Hook-Patch/SockBoi-DJB-Unlocker/releases)** · all versions on the [Releases](https://github.com/SockBoi-Hook-Patch/SockBoi-DJB-Unlocker/releases) page.
 
 ## 🔨 Build เอง / Build from source
 
