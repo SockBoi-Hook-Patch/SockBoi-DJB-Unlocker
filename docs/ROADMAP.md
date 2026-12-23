@@ -13,18 +13,40 @@
 
 No version is considered game-loader compatible solely because synthetic tests pass.
 
-## Planned: desktop GUI (Rust)
+## Done: desktop GUI (Rust) — "SockBoi DJB Unlocker" (23 ธ.ค. 2026)
 
-A native, easy-to-use desktop GUI (built in **Rust**) so the toolkit can be used
-without the CLI. TODO / design goals:
+Native, easy-to-use desktop GUI built in **Rust** (egui/eframe) so the toolkit can
+be used without the CLI. Project: `SockBoi_DJB_Unlocker/` (top-level). Prebuilt
+standalone exe: `SockBoi_DJB_Unlocker/SockBoiDJBUnlocker.exe` (~4 MB, no Python
+needed).
 
-- [ ] Pick a Rust GUI stack (e.g. `egui`/`eframe`, `slint`, or `tauri`).
-- [ ] Open a single `.djb` or a whole folder (drag-and-drop) and decrypt.
-- [ ] Show header info (version, generation, flags, sizes, CRC/BLAKE3 verdict).
-- [ ] View the decrypted record table (row-based and 0x0201 columnar) in a
-      searchable/filterable grid; export selected tables to JSON.
-- [ ] Batch decrypt a directory with a progress bar + per-file verify status.
-- [ ] Build/kakao vs qq key selection; clear error reporting.
-- [ ] Decide reuse strategy: reimplement the format in Rust vs. bundle/call the
-      Python core. Keep the same two record layouts and verification semantics.
-- [ ] Package as a standalone binary (Windows first).
+- [x] Pick a Rust GUI stack — **egui/eframe** (single-binary, no webview).
+- [x] Open a single `.djb` or a whole folder (drag-and-drop) and decrypt.
+- [x] Show header info (version, generation, mode, FastLZ, CRC/BLAKE3 verdict).
+- [x] View the decrypted record table (row-based and 0x0201 columnar) in a
+      searchable grid; export tables to JSON.
+- [x] Batch decrypt a directory with progress count + per-file verify status.
+- [x] Build/kakao vs qq key selection; clear per-file error reporting.
+- [x] Reuse strategy decided: **reimplemented the format in Rust** (`src/djb.rs`,
+      1:1 port of `core.py`), verified byte-for-byte vs the Python core (sha256 of
+      decrypted output matches on sampled gen-2/CBC/FastLZ fixtures; 55/55 BalanceData
+      files = FULL).
+- [x] Package as a standalone binary (Windows first) — `SockBoiDJBUnlocker.exe`.
+
+> Correctness evidence: Rust `--selftest` output (size/verify/nrecords) and sha256 of
+> written `.bin` match `cookierun_djb.core` on ActivePoint/Artifact/CodeString/
+> CookiePassReward/CRCEventMissionReward. Build helper: `SockBoi_DJB_Unlocker/build.ps1`
+> (needs mingw `dlltool`/`gcc` on PATH for the gnu toolchain — `Tool\mingw\mingw64\bin`).
+
+### v0.2 (23 ธ.ค. 2026) — redesign + edit/bake + i18n
+- [x] UI redesign per anti-slop/hallmark principles (zinc dark theme, single emerald accent,
+      weight+colour hierarchy, no emoji, clear empty/error states, focus rings).
+- [x] **Thai / English** language toggle (top-right).
+- [x] **Edit + bake-back**: edit record values in-grid, then re-serialize → `forge_djb` →
+      `<stem>_modded.djb` (re-encrypt + fresh CRC/BLAKE3, self-verify FULL before writing).
+      Port of `forge.py` in `src/djb.rs`.
+- [x] Reversible `parse_table`/`serialize_table` (row-based + columnar col0-key/trailing-key).
+      Verified: `--rtcheck` 55/55 byte-exact re-serialize + forge round-trip; `--baketest`
+      edit→bake→reload keeps the edit and re-verifies FULL.
+> Caveat: baked files are raw (no FastLZ) — valid + FULL via the game's own decrypt logic,
+> but not yet device-verified in-game (test before relying, per project rules).

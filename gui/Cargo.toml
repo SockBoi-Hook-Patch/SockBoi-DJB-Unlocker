@@ -1,0 +1,28 @@
+[package]
+name = "sockboi-djb-unlocker"
+version = "0.1.0"
+edition = "2021"
+description = "SockBoi DJB Unlocker - easy desktop GUI to decrypt Cookie Run .djb files"
+authors = ["SockBoi"]
+
+[[bin]]
+name = "SockBoiDJBUnlocker"
+path = "src/main.rs"
+
+[dependencies]
+eframe = "0.29"
+rfd = "0.15"
+aes = "0.8"
+blake3 = "1.5"
+indexmap = { version = "2", features = ["serde"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+panic = "abort"
