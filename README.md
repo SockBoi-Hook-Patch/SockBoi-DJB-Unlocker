@@ -1,118 +1,109 @@
-# CookieRun DJB Decryptor
+# SockBoi DJB Unlocker
 
-**Inspect · Decrypt · Verify · Rebuild** Cookie Run DJBF (.djb) containers.
+GUI ถอดรหัส **แก้ไข และแพ็กกลับ** ไฟล์ Cookie Run `.djb` แบบคลิกใช้งานได้เลย — ไม่ต้องจำคำสั่ง CLI
+เขียนด้วย **Rust** (egui) · เป็น `.exe` เดี่ยว ไม่ต้องติดตั้ง Python · รองรับ **ไทย/อังกฤษ**
 
-> **Status: 0.2.0 — core stabilization.** The package has 23 passing synthetic
-> tests in the local working copy. A supplied local corpus was also used for
-> preliminary exploration (200 Gen2 files passed the recorded AES/FastLZ/CRC
-> checks; 5 Gen1 files remain unresolved). The proprietary corpus is not included
-> in this repository, and these exploratory results are not yet CI fixtures.
+> A clean desktop GUI to decrypt, **edit and re-bake** Cookie Run `.djb` files. Single Rust
+> binary, no Python required, bilingual Thai/English UI.
 
-## Features
-
-- Detect and inspect Gen1 (0x01xx) and Gen2 (0x02xx) DJBF headers.
-- AES-256 ECB/CBC decryption using the configured Kakao and QQ Gen1 profiles.
-- Bounded FastLZ L1/L2 decompression, including the current L2 far-distance
-  convention carried over from the original implementation.
-- CRC-32 and optional BLAKE3 verification with explicit states:
-  fully_verified, partially_verified, failed.
-- Defensive length-prefixed record parsing and JSON export.
-- Recursive batch decryption that preserves relative paths and writes atomically.
-- Experimental Forge for raw (uncompressed) payloads, with decrypt/verify
-  round-trip validation.
-
-## Important limitations
-
-1. **Gen1 is not yet fully supported.** Five Gen1 samples in the supplied local
-   corpus remain unresolved. See docs/ROADMAP.md.
-2. **Forge is experimental.** It writes raw AES-protected payloads; it does not
-   encode FastLZ. Acceptance by the actual game loader has not been demonstrated.
-3. **Gen2 verification needs BLAKE3.** Without the optional dependency, CRC can
-   pass but the result is reported as partially_verified, never fully_verified.
-4. **QQ Gen2 is unsupported** because no key profile is available in the supplied
-   source material.
-5. The parser reads a 64-bit plaintext size at offset 0x0C and applies a 512 MiB
-   safety limit. Confirm this interpretation against additional real files
-   before treating it as a definitive format rule.
-6. Key-material provenance requires review before public redistribution. See
-   NOTICE.md.
-
-## Install
-
-Python 3.10+ is required.
-
-```bash
-python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# Linux/macOS:
-# source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e ".[test,verify]"
-```
-
-For decrypt-only use, install the required AES dependency without extras:
-
-```bash
-python -m pip install -e .
-```
-
-## CLI
-
-```bash
-cookierun-djb info path/to/file.djb
-cookierun-djb decrypt path/to/file.djb
-cookierun-djb decrypt path/to/file.djb --verify
-cookierun-djb decrypt path/to/file.djb --json
-cookierun-djb batch path/to/djb-folder output-folder --verify
-cookierun-djb forge plaintext.bin rebuilt.djb --generation 2 --build kakao --mode cbc
-```
-
-The Forge command is experimental and currently supports raw payloads only.
-
-## Development and tests
-
-```bash
-python -m pip install -e ".[test,verify]"
-pytest -q
-```
-
-The checked-in test suite uses synthetic containers. Do not mistake these for
-genuine game fixtures. Proprietary DJB files and decrypted BIN outputs are
-excluded from this repository; the .gitignore prevents common local sample
-extensions from being committed.
-
-## Project layout
-
-```text
-src/cookierun_djb/    core parser, decryptor, forge, CLI
-tests/                unit and synthetic integration tests
-docs/                 format assumptions, architecture, security, roadmap
-.github/workflows/    CI
-```
-
-## Roadmap
-
-See docs/ROADMAP.md. The release gate for 1.0.0 requires validated genuine Gen1
-and Gen2 samples and evidence of game-loader compatibility.
-
-## Disclaimer
-
-For research, education, and interoperability with game data you are authorized
-to inspect. Not affiliated with or endorsed by Devsisters. Do not redistribute
-proprietary game assets or use this project to gain an unfair advantage in
-online play.
+![หน้าต่าง SockBoi DJB Unlocker — SockBoi DJB Unlocker window](preview-th.png)
 
 ---
 
-## ภาษาไทย
+## 🇹🇭 วิธีใช้งาน (ภาษาไทย)
 
-โปรเจกต์นี้ใช้สำหรับตรวจสอบ (Inspect), ถอดรหัส (Decrypt), ตรวจสอบความถูกต้อง
-(Verify) และทดลองสร้างไฟล์กลับ (Forge) สำหรับไฟล์ Cookie Run DJBF (.djb)
+### ถอดรหัส (Decrypt)
+1. ลากไฟล์ `.djb` มาวาง หรือกด **เลือกไฟล์** / **เลือกโฟลเดอร์** เพื่อเพิ่มหลายไฟล์
+2. ที่ **เวอร์ชันเกม** เลือก **Kakao/Classic** (ใช้ได้ทั้ง Kakao และ Classic) หรือ **QQ** สำหรับเวอร์ชันจีน
+3. ติ๊ก **.bin** (ข้อมูลดิบ) และ/หรือ **.json** (ตารางอ่านง่าย) · เลือก **โฟลเดอร์ปลายทาง**
+4. กด **ถอดรหัสทั้งหมด** — เห็นสถานะ ●/● ต่อไฟล์ พร้อมผลตรวจสอบ FULL/FAILED
+5. คลิกที่ไฟล์เพื่อดู header และตารางเรคคอร์ด
 
-**สถานะ 0.2.0:** ชุดทดสอบ Synthetic ผ่าน 23 รายการใน Working Copy และมีผล
-ทดสอบเบื้องต้นกับ Corpus จริงที่ผู้ใช้ส่งมา โดย Gen2 ผ่าน 200 ไฟล์ ส่วน Gen1
-อีก 5 ไฟล์ยังต้องตรวจสอบเพิ่มเติม ไฟล์ตัวอย่างจริงจะไม่ถูกเผยแพร่ใน Repository
+### แก้ไข + แพ็กกลับเป็น .djb
+1. เลือกไฟล์ที่ถอดรหัสแล้ว → เลื่อนลงไปที่ **แก้ไขตาราง**
+2. ค้นหาเรคคอร์ด (ช่อง “ค้นหา”) → กางเรคคอร์ด → **พิมพ์แก้ค่า** ในช่อง (ไฟล์ที่แก้จะมี `*`)
+3. กด **แพ็กกลับเป็น .djb** → ได้ไฟล์ `ชื่อ_modded.djb` ในโฟลเดอร์ปลายทาง
+   - โปรแกรมจะ re-encrypt + คำนวณ CRC/BLAKE3 ใหม่ แล้ว **ตรวจสอบตัวเอง (ถอดกลับต้องได้ FULL)** ก่อนเขียนไฟล์
 
-Forge ยังเป็น Experimental และรองรับเฉพาะ Raw Payload ยังไม่ยืนยันว่า Game
-Loader ยอมรับไฟล์ที่สร้างขึ้น ดูรายละเอียดที่ docs/ROADMAP.md และ NOTICE.md
+สลับภาษา **ไทย / EN** ได้ที่มุมขวาบน
+
+---
+
+## 🇬🇧 How to use (English)
+
+### Decrypt
+1. Drag and drop `.djb` files, or click **Add files** / **Add folder** to queue several at once.
+2. Under **Game version**, pick **Kakao/Classic** (works for both the Kakao and Classic builds) or **QQ** for the Chinese build.
+3. Tick **.bin** (raw payload) and/or **.json** (readable table) · choose an **output folder**.
+4. Click **Decrypt all** — each file shows a ●/● status and a FULL/FAILED verification result.
+5. Click a file to inspect its header and record table.
+
+### Edit + bake back to .djb
+1. Select a decrypted file → scroll down to **Edit table**.
+2. Search for a record (the “Search” box) → expand it → **type new values** into the fields (edited files are marked with `*`).
+3. Click **Bake to .djb** → a `name_modded.djb` is written to the output folder.
+   - The app re-encrypts, recomputes CRC/BLAKE3, and **self-verifies (a round-trip decrypt must come back FULL)** before writing.
+
+Switch between **TH / EN** from the top-right corner.
+
+---
+
+## ⬇️ ดาวน์โหลด / Download
+
+ไฟล์รันพร้อมใช้ (standalone, ~5 MB) อยู่ในรากของ repo — ดับเบิลคลิกเปิดได้เลยบน Windows ไม่ต้องติดตั้งอะไรเพิ่ม
+A ready-to-run standalone binary (~5 MB) sits at the repo root — double-click to launch on Windows, no extra install required.
+
+```
+SockBoiDJBUnlocker.exe
+```
+
+## 🔨 Build เอง / Build from source
+
+ต้องมี Rust (rustup) และ `gcc`/`dlltool` บน PATH สำหรับ gnu toolchain แล้วรัน:
+Requires Rust (rustup) and `gcc`/`dlltool` on PATH for the gnu toolchain, then run:
+
+```powershell
+cargo build --release          # ได้ target\release\SockBoiDJBUnlocker.exe
+```
+
+### โหมดตรวจสอบ (headless, สำหรับ dev) / Verification modes (dev)
+```powershell
+SockBoiDJBUnlocker.exe --selftest <outdir> <file.djb>...   # decrypt + เขียน bin/json + พิมพ์ verify
+SockBoiDJBUnlocker.exe --rtcheck  <file.djb>...            # serialize กลับ byte-exact + forge round-trip
+SockBoiDJBUnlocker.exe --baketest <file.djb> <outdir>      # แก้ค่า → bake → reload ยืนยันค่าติด + FULL
+```
+
+## รองรับ / Supported
+
+- DJBF generation 1 (v0x01xx, CRC32) และ generation 2 (v0x02xx, BLAKE3)
+- plain / AES-ECB / AES-CBC + FastLZ (ถอด / decrypt); bake ออกเป็น ECB/CBC ตาม header เดิม แบบ raw
+- record layout: row-based (≤ v0x0200) และ columnar col0-key / trailing-key (≥ v0x0201)
+- verified: rtcheck 55/55 PASS · baketest reload FULL (ตรวจกับ corpus ภายในเครื่อง)
+
+## 🧩 สถาปัตยกรรม / Architecture
+
+```text
+src/djb.rs        DJBF header, FastLZ, AES-ECB/CBC, keychain (kakao/qq), CRC32/BLAKE3, record parse/serialize, forge
+src/main.rs       app entry, Thai fonts, background processing, record editor
+src/workspace.rs  banner, file list, settings panel, language switch
+assets/           banner + icon
+```
+
+## ⚠️ ข้อควรทราบเรื่องไฟล์ที่ bake / Note on baked files
+
+ไฟล์ `_modded.djb` ที่แพ็กออก **ไม่ได้บีบอัด FastLZ** (ใหญ่กว่าเดิม แต่เป็น container ที่ถูกต้องและถอดกลับได้ FULL
+ผ่าน loader เดียวกับที่ reverse มาจากเกม). ก่อนใช้จริงในเกม **ควรเทสบนเครื่องจริงก่อน** — ยังไม่ได้ device-verify
+ว่าเกมโหลด container แบบ uncompressed (logic ตรงกับ decrypt ของเกมจึงมั่นใจสูง แต่ยังไม่ยืนยันบนอุปกรณ์)
+
+> Baked `_modded.djb` files are **not FastLZ-compressed** — larger than the originals, but valid containers
+> that round-trip back to FULL through the same loader reversed from the game. Test on a real device before
+> relying on them in-game; uncompressed-container loading is not yet device-verified.
+
+## ⚖️ Disclaimer
+
+สำหรับการวิจัย ศึกษา และทำงานร่วมกับข้อมูลเกมที่คุณมีสิทธิ์ตรวจสอบเท่านั้น ไม่มีส่วนเกี่ยวข้องหรือได้รับการรับรองจาก
+Devsisters ห้ามเผยแพร่ asset เกมที่เป็นลิขสิทธิ์ และห้ามใช้เพื่อได้เปรียบอย่างไม่เป็นธรรมในการเล่นออนไลน์
+
+> For research, education, and interoperability with game data you are authorized to inspect. Not affiliated
+> with or endorsed by Devsisters. Do not redistribute proprietary game assets or use this to gain an unfair
+> advantage in online play.

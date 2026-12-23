@@ -1,22 +1,8 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-venv/
-
-# Decrypted / extracted game data (do not commit game assets)
-*.bin
-*.json
-out/
-_decrypted/
+/target
+*.pdb
 
 # OS / editor
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
-
-# Local proprietary samples
-tests/fixtures/*.djb
-tests/fixtures/*.bin
